@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.mat
+*.sqlite3-journal
+*.sqlite3-shm
+*.sqlite3-wal
