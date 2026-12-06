@@ -9,7 +9,7 @@ import sqlite3
 import catalog_index as index
 
 
-def _archived_h(matrix, candidate, np, sparse):
+def _stored_h(matrix, candidate, np, sparse):
     columns = np.frombuffer(matrix.indices, dtype="<u2").astype(np.int32)
     row_ptr = np.frombuffer(matrix.indptr, dtype="<u4").astype(np.int32)
     return sparse.csr_matrix(
@@ -68,29 +68,41 @@ def export_bundle(conn, candidate_id, output, *, k_b=None):
     mother_n = mother_k + 3 * candidate.m
     shortened = mother_k - candidate.k
     punctured = 3 * candidate.m - candidate.p
-    archive = index.get_observed_matrix(conn, candidate)
     output = Path(output)
     if output.suffix.lower() != ".mat":
         raise ValueError("export output must have a .mat suffix")
     if output.exists():
         raise FileExistsError(f"export already exists: {output}")
 
-    if archive is None:
-        response = parity_response(candidate.m, candidate.k, candidate.p)
-        h_tx = _systematic_h(response, candidate, np, sparse)
+    if candidate.layout == "ccsds":
+        standard_matrix = index.get_standard_matrix(conn, candidate)
+        if standard_matrix is None:
+            raise ValueError(f"Missing CCSDS matrix for {candidate_id}")
+        h_tx = _stored_h(standard_matrix, candidate, np, sparse)
+        representation = "CCSDS sparse checks with the final M mother columns eliminated"
+        tx_positions = np.arange(1, candidate.n + 1, dtype=np.int32)
+        punctured_positions = np.arange(candidate.n + 1, mother_n + 1, dtype=np.int32)
     else:
-        h_tx = _archived_h(archive, candidate, np, sparse)
+        archive = index.get_observed_matrix(conn, candidate)
+        if archive is None:
+            response = parity_response(candidate.m, candidate.k, candidate.p)
+            h_tx = _systematic_h(response, candidate, np, sparse)
+            representation = "systematic [A | I]"
+        else:
+            h_tx = _stored_h(archive, candidate, np, sparse)
+            representation = "archived support"
+        tx_positions = np.concatenate((np.arange(shortened + 1, mother_k + 1, dtype=np.int32),
+                                       np.arange(mother_k + punctured + 1, mother_n + 1, dtype=np.int32)))
+        punctured_positions = np.arange(mother_k + 1, mother_k + punctured + 1, dtype=np.int32)
     h_mother = _mother_h(full_rows(k_b, candidate.m), mother_n, np, sparse)
     details["export_K_B"] = k_b
-    details["H_tx_representation"] = "archived support" if archive else "systematic [A | I]"
-    tx_positions = np.concatenate((np.arange(shortened + 1, mother_k + 1, dtype=np.int32),
-                                   np.arange(mother_k + punctured + 1, mother_n + 1, dtype=np.int32)))
+    details["H_tx_representation"] = representation
     fields = {
         "H_tx": h_tx,
         "H_mother": h_mother,
         "tx_positions": tx_positions,
         "shortened_positions": np.arange(1, shortened + 1, dtype=np.int32),
-        "punctured_positions": np.arange(mother_k + 1, mother_k + punctured + 1, dtype=np.int32),
+        "punctured_positions": punctured_positions,
         "N": candidate.n,
         "K": candidate.k,
         "P": candidate.p,
@@ -98,6 +110,7 @@ def export_bundle(conn, candidate_id, output, *, k_b=None):
         "K_B": k_b,
         "S": shortened,
         "D": punctured,
+        "layout": candidate.layout,
         "candidate_id": candidate.id,
         "metadata_json": json.dumps(details, ensure_ascii=False),
     }
@@ -150,11 +163,12 @@ def main():
                 if args.json:
                     _dump([index.candidate_details(db, item) for item in candidates])
                 else:
-                    print("candidate_id\tN\tK\tP\tM\tK_B aliases\tobserved H")
+                    print("candidate_id\tN\tK\tP\tM\tK_B aliases\tobserved H\tcode origin")
                     for item in candidates:
                         aliases = ",".join(str(blocks) for blocks in item.aliases)
                         observed = "yes" if item.observed_sha256 else "-"
-                        print(f"{item.id}\t{item.n}\t{item.k}\t{item.p}\t{item.m}\t{aliases}\t{observed}")
+                        print(f"{item.id}\t{item.n}\t{item.k}\t{item.p}\t{item.m}"
+                              f"\t{aliases}\t{observed}\t{item.priority_class}")
                     print(f"{len(candidates)} candidate(s)")
             elif args.command == "show":
                 candidate = index.get_candidate(db, args.candidate_id)

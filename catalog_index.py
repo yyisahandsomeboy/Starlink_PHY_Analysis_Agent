@@ -19,10 +19,11 @@ M_VALUES = (128, 256, 512, 1024, 2048, 4096, 8192)
 BLOCK_COUNTS = (2, 4, 8)
 STEP = 8
 _APPLICATION_ID = 0x4152344A  # AR4J
-_VERSION = 1
+_VERSION = 2
 _EXPECTED_COUNTS = {512: 426, 576: 474, 2048: 1308, 8192: 3198, 16384: 4351}
 _EXPECTED_ALIASES = 25030
 PATENT_URL = "https://patentimages.storage.googleapis.com/2e/62/5b/a6a6a593992f87/US11792832.pdf#page=5"
+STANDARD_URL = "https://ccsds.org/wp-content/uploads/gravity_forms/5-448e85c647331d9cbaf66c096458bdd5/2026/06/131x0b6ec1.pdf#page=61"
 
 # US11792832B1, Figure 4. The BCC control mode is kept for reference only.
 # MCS, N, K, modulation, coded bits per symbol, coded symbols
@@ -62,11 +63,21 @@ CREATE TABLE archived_h (
 CREATE TABLE candidate (
     n INTEGER NOT NULL, k INTEGER NOT NULL, m INTEGER NOT NULL,
     alias_mask INTEGER NOT NULL, observed_sha256 TEXT REFERENCES archived_h(sha256),
-    PRIMARY KEY (n, k, m)
+    layout TEXT NOT NULL CHECK (layout IN ('prefix','ccsds')),
+    CHECK (layout = 'prefix' OR observed_sha256 IS NULL),
+    PRIMARY KEY (n, k, m, layout)
+) WITHOUT ROWID;
+CREATE TABLE standard_h (
+    n INTEGER NOT NULL, k INTEGER NOT NULL, m INTEGER NOT NULL,
+    layout TEXT NOT NULL DEFAULT 'ccsds' CHECK (layout = 'ccsds'),
+    sha256 TEXT NOT NULL UNIQUE, indptr BLOB NOT NULL, indices BLOB NOT NULL,
+    PRIMARY KEY (n, k, m),
+    FOREIGN KEY (n, k, m, layout) REFERENCES candidate(n, k, m, layout)
 ) WITHOUT ROWID;
 CREATE TABLE observed_mcs (
     mcs INTEGER PRIMARY KEY, n INTEGER NOT NULL, k INTEGER NOT NULL, m INTEGER NOT NULL,
-    record TEXT NOT NULL, FOREIGN KEY (n, k, m) REFERENCES candidate(n, k, m)
+    record TEXT NOT NULL, layout TEXT NOT NULL DEFAULT 'prefix' CHECK (layout = 'prefix'),
+    FOREIGN KEY (n, k, m, layout) REFERENCES candidate(n, k, m, layout)
 );
 CREATE INDEX observed_mcs_dimensions ON observed_mcs(n, k, m);
 CREATE TABLE patent_mcs (
@@ -85,14 +96,22 @@ class Candidate:
     m: int
     alias_mask: int
     observed_sha256: str | None
+    layout: str = "prefix"
 
     @property
     def id(self) -> str:
-        return f"{self.n}-{self.k}-{self.m}"
+        dimensions = f"{self.n}-{self.k}-{self.m}"
+        return f"ccsds-{dimensions}" if self.layout == "ccsds" else dimensions
 
     @property
     def p(self) -> int:
         return self.n - self.k
+
+    @property
+    def priority_class(self) -> str:
+        if self.observed_sha256 is not None:
+            return "observed"
+        return "standard" if self.layout == "ccsds" else "derived"
 
     @property
     def aliases(self) -> tuple[int, ...]:
@@ -114,7 +133,7 @@ def connect(path: Path = DEFAULT_DB) -> sqlite3.Connection:
     try:
         app = db.execute("PRAGMA application_id").fetchone()[0]
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if (app, version) != (_APPLICATION_ID, _VERSION):
+        if app != _APPLICATION_ID or version not in (1, _VERSION):
             raise ValueError(f"Unsupported catalog format: {path}")
         db.row_factory = sqlite3.Row
         return db
@@ -125,17 +144,20 @@ def connect(path: Path = DEFAULT_DB) -> sqlite3.Connection:
 
 def find_candidates(db: sqlite3.Connection, *, n: int | None = None, k: int | None = None,
                     m: int | None = None, observed_mcs: int | None = None,
-                    patent_mcs: int | None = None) -> list[Candidate]:
-    """Use N/K/M filters, optionally intersecting the two independent source labels."""
-    sql = "SELECT c.* FROM candidate c"
+                    patent_mcs: int | None = None, layout: str | None = None) -> list[Candidate]:
+    """Select by dimensions and evidence, ranking observed codes before standard and derived."""
+    table = "candidate"
+    if db.execute("PRAGMA user_version").fetchone()[0] == 1:
+        table = "(SELECT *, 'prefix' AS layout FROM candidate)"
+    sql = f"SELECT c.n, c.k, c.m, c.alias_mask, c.observed_sha256, c.layout FROM {table} c"
     conditions = []
     values = []
-    for field, value in (("n", n), ("k", k), ("m", m)):
+    for field, value in (("n", n), ("k", k), ("m", m), ("layout", layout)):
         if value is not None:
             conditions.append(f"c.{field} = ?")
             values.append(value)
     if observed_mcs is not None:
-        conditions.append("EXISTS (SELECT 1 FROM observed_mcs o WHERE o.mcs = ? AND"
+        conditions.append("c.layout = 'prefix' AND EXISTS (SELECT 1 FROM observed_mcs o WHERE o.mcs = ? AND"
                           " (o.n, o.k, o.m) = (c.n, c.k, c.m))")
         values.append(observed_mcs)
     if patent_mcs is not None:
@@ -144,16 +166,19 @@ def find_candidates(db: sqlite3.Connection, *, n: int | None = None, k: int | No
         values.append(patent_mcs)
     if conditions:
         sql += " WHERE " + " AND ".join(conditions)
-    return [Candidate(*row) for row in db.execute(sql + " ORDER BY c.n, c.k, c.m", values)]
+    sql += (" ORDER BY CASE WHEN c.observed_sha256 IS NOT NULL THEN 0"
+            " WHEN c.layout = 'ccsds' THEN 1 ELSE 2 END, c.n, c.k, c.m")
+    return [Candidate(*row) for row in db.execute(sql, values)]
 
 
 def get_candidate(db: sqlite3.Connection, candidate_id: str) -> Candidate:
-    """Resolve the stable N-K-M identifier."""
-    parts = candidate_id.split("-")
+    """Resolve an existing prefix identifier or an explicit ccsds-N-K-M."""
+    layout = "ccsds" if candidate_id.startswith("ccsds-") else "prefix"
+    parts = candidate_id.removeprefix("ccsds-").split("-")
     if len(parts) != 3 or any(not part.isascii() or not part.isdecimal() for part in parts):
-        raise ValueError(f"Invalid candidate ID {candidate_id!r}; expected N-K-M")
+        raise ValueError(f"Invalid candidate ID {candidate_id!r}; expected N-K-M or ccsds-N-K-M")
     n, k, m = (int(part) for part in parts)
-    result = find_candidates(db, n=n, k=k, m=m)
+    result = find_candidates(db, n=n, k=k, m=m, layout=layout)
     if not result:
         raise ValueError(f"Candidate not found: {candidate_id}")
     return result[0]
@@ -162,7 +187,8 @@ def get_candidate(db: sqlite3.Connection, candidate_id: str) -> Candidate:
 def candidate_details(db: sqlite3.Connection, candidate: Candidate) -> dict:
     """Return dimensions, aliases, and source evidence with independent labels."""
     n, k, m = candidate.n, candidate.k, candidate.m
-    observed = [json.loads(row[0]) for row in db.execute(
+    standard = candidate.layout == "ccsds"
+    observed = [] if standard else [json.loads(row[0]) for row in db.execute(
         "SELECT record FROM observed_mcs WHERE (n,k,m) = (?,?,?) ORDER BY mcs", (n, k, m)
     )]
     patent = [dict(row) for row in db.execute(
@@ -170,19 +196,32 @@ def candidate_details(db: sqlite3.Connection, candidate: Candidate) -> dict:
         " WHERE (n,k) = (?,?) AND bcc = 0 ORDER BY mcs", (n, k)
     )]
     observed_blocks = {row["K_B"] for row in observed}
-    return {
-        "id": candidate.id, "N": n, "K": k, "P": candidate.p, "M": m,
+    details = {
+        "id": candidate.id, "layout": candidate.layout, "priority_class": candidate.priority_class,
+        "N": n, "K": k, "P": candidate.p, "M": m,
+        "puncture_location": "parity_suffix" if standard else "parity_prefix",
         "aliases": [
             {"K_B": b, "M": m, "S": b * m - k, "D": 3 * m - candidate.p,
              "ccsds_standard_pair": (b, m) in _STANDARD_PAIRS,
              "used_in_observed_entry": b in observed_blocks}
             for b in candidate.aliases
         ],
-        "evidence": "observed" if observed else "patent_dimensions" if patent else "derived",
+        "evidence": ("ccsds_standard" if standard else "observed" if observed
+                     else "patent_dimensions" if patent else "derived"),
         "observed_sha256": candidate.observed_sha256,
         "observed_mcs": observed,
         "patent_mcs": patent,
     }
+    if patent:
+        details["patent_match_basis"] = "dimensions N,K only"
+    if standard:
+        row = db.execute("SELECT sha256 FROM standard_h WHERE (n,k,m)=(?,?,?)", (n, k, m)).fetchone()
+        if row is None:
+            raise ValueError(f"Missing standard matrix for {candidate.id}")
+        details["standard_sha256"] = row[0]
+        details["standard_reference"] = {"document": "CCSDS 131.0-B-6", "section": "8.4",
+                                         "url": STANDARD_URL}
+    return details
 
 
 def get_observed_matrix(db: sqlite3.Connection, candidate: Candidate) -> ArchivedMatrix | None:
@@ -195,23 +234,45 @@ def get_observed_matrix(db: sqlite3.Connection, candidate: Candidate) -> Archive
     return ArchivedMatrix(*row)
 
 
+def get_standard_matrix(db: sqlite3.Connection, candidate: Candidate) -> ArchivedMatrix | None:
+    """Return the stored standard transmission-domain H in the same CSR format as observed H."""
+    if candidate.layout != "ccsds" or db.execute("PRAGMA user_version").fetchone()[0] == 1:
+        return None
+    row = db.execute("SELECT sha256,n,k,indptr,indices FROM standard_h WHERE (n,k,m)=(?,?,?)",
+                     (candidate.n, candidate.k, candidate.m)).fetchone()
+    if row is None:
+        raise ValueError(f"Missing standard matrix for {candidate.id}")
+    return ArchivedMatrix(*row)
+
+
 def summary(db: sqlite3.Connection) -> dict:
-    """Count stored effective codes, aliases, and source records."""
+    """Count both layouts; aliases count parameters of the fixed-prefix model."""
     by_n = {}
     for candidate in find_candidates(db):
-        counts = by_n.setdefault(candidate.n, {"effective_codes": 0, "aliases": 0})
+        counts = by_n.setdefault(candidate.n, {"effective_codes": 0, "prefix_codes": 0,
+                                                "standard_codes": 0, "observed_codes": 0, "aliases": 0})
         counts["effective_codes"] += 1
-        counts["aliases"] += len(candidate.aliases)
+        if candidate.layout == "ccsds":
+            counts["standard_codes"] += 1
+        else:
+            counts["prefix_codes"] += 1
+            counts["aliases"] += len(candidate.aliases)
+            counts["observed_codes"] += int(candidate.observed_sha256 is not None)
     observed_mcs, archived_h, patent_mcs = db.execute(
         "SELECT (SELECT count(*) FROM observed_mcs), (SELECT count(*) FROM archived_h),"
         " (SELECT count(*) FROM patent_mcs)"
     ).fetchone()
+    totals = {key: sum(counts[key] for counts in by_n.values()) for key in
+              ("effective_codes", "prefix_codes", "standard_codes", "observed_codes", "aliases")}
+    standard_h = 0
+    if db.execute("PRAGMA user_version").fetchone()[0] >= 2:
+        standard_h = db.execute("SELECT count(*) FROM standard_h").fetchone()[0]
     return {
         "metadata": dict(db.execute("SELECT key, value FROM metadata")),
-        "effective_codes": sum(counts["effective_codes"] for counts in by_n.values()),
-        "aliases": sum(counts["aliases"] for counts in by_n.values()),
+        **totals, "priority_codes": totals["observed_codes"] + totals["standard_codes"],
+        "standard_matrices": standard_h,
         "observed_mcs": observed_mcs, "archived_matrices": archived_h, "patent_rows": patent_mcs,
-        "by_N": by_n,
+        "by_N": dict(sorted(by_n.items())),
     }
 
 
@@ -231,20 +292,25 @@ def _derived_candidates(observed_by_code: dict[tuple[int, int, int], str]) -> li
     return result
 
 
-def _encode_archive(digest: str, record: dict) -> ArchivedMatrix:
+def _standard_candidates() -> list[Candidate]:
+    return [Candidate((b + 2) * m, b * m, m, 1 << BLOCK_COUNTS.index(b), None, "ccsds")
+            for b, m in sorted(_STANDARD_PAIRS)]
+
+
+def _encode_archive(digest: str | None, record: dict) -> ArchivedMatrix:
     n, k, rows = record["N"], record["K"], record["H_support_0based"]
     offsets, columns = [0], []
     if not 0 < k < n <= 65536 or len(rows) != n - k:
         raise ValueError(f"Invalid dimensions for archived matrix {digest}")
     for row in rows:
-        if not row or row != sorted(set(row)) or row[0] < 0 or row[-1] >= n:
+        if not row or row[0] < 0 or row[-1] >= n or any(a >= b for a, b in zip(row, row[1:])):
             raise ValueError(f"Invalid sparse row for archived matrix {digest}")
         columns.extend(row)
         offsets.append(len(columns))
     actual = hashlib.sha256(json.dumps(rows, separators=(",", ":")).encode("ascii")).hexdigest()
-    if actual != digest:
+    if digest is not None and actual != digest:
         raise ValueError(f"Archived matrix checksum mismatch: {digest}")
-    return ArchivedMatrix(digest, n, k, struct.pack(f"<{len(offsets)}I", *offsets),
+    return ArchivedMatrix(actual, n, k, struct.pack(f"<{len(offsets)}I", *offsets),
                           struct.pack(f"<{len(columns)}H", *columns))
 
 
@@ -296,6 +362,8 @@ def _observed_codes(formats: list[dict], archives: dict[str, ArchivedMatrix]) ->
 
 def _write_catalog(path: Path, formats: list[dict], archives: dict[str, ArchivedMatrix],
                    candidates: list[Candidate]) -> None:
+    from ar4ja_mother import standard_tx_rows
+
     with closing(sqlite3.connect(path)) as db:
         db.execute(f"PRAGMA application_id = {_APPLICATION_ID}")
         db.execute(f"PRAGMA user_version = {_VERSION}")
@@ -303,8 +371,10 @@ def _write_catalog(path: Path, formats: list[dict], archives: dict[str, Archived
         db.executescript(_SCHEMA)
         db.executemany("INSERT INTO metadata VALUES (?,?)", (
             ("format", "starlink-ar4ja-candidate-catalog"),
-            ("rule", "ccsds-ar4ja-fixed-prefix-8-v1"),
-            ("scope", "512,576,2048,8192,16384"),
+            ("rule", "fixed-prefix-8-and-ccsds-standard-v2"),
+            ("scope", ",".join(str(n) for n in sorted({c.n for c in candidates}))),
+            ("prefix_scope", ",".join(str(n) for n in LENGTHS)),
+            ("ccsds_standard", STANDARD_URL),
             ("position_base", "0"),
             ("patent", PATENT_URL),
             ("archive", "ar4ja_observed_mcs.json and ar4ja_effective_rows.json"),
@@ -312,10 +382,17 @@ def _write_catalog(path: Path, formats: list[dict], archives: dict[str, Archived
         db.executemany("INSERT INTO archived_h VALUES (?,?,?,?,?)", (
             (h.sha256, h.n, h.k, h.indptr, h.indices) for _, h in sorted(archives.items())
         ))
-        db.executemany("INSERT INTO candidate VALUES (?,?,?,?,?)", (
-            (c.n, c.k, c.m, c.alias_mask, c.observed_sha256) for c in candidates
+        db.executemany("INSERT INTO candidate VALUES (?,?,?,?,?,?)", (
+            (c.n, c.k, c.m, c.alias_mask, c.observed_sha256, c.layout) for c in candidates
         ))
-        db.executemany("INSERT INTO observed_mcs VALUES (?,?,?,?,?)", (
+        for c in candidates:
+            if c.layout != "ccsds":
+                continue
+            rows = standard_tx_rows(c.k // c.m, c.m)
+            h = _encode_archive(None, {"N": c.n, "K": c.k, "H_support_0based": rows})
+            db.execute("INSERT INTO standard_h(n,k,m,sha256,indptr,indices) VALUES (?,?,?,?,?,?)",
+                       (c.n, c.k, c.m, h.sha256, h.indptr, h.indices))
+        db.executemany("INSERT INTO observed_mcs(mcs,n,k,m,record) VALUES (?,?,?,?,?)", (
             (r["mcs"], r["N"], r["K"], r["M"], json.dumps(r, ensure_ascii=False, sort_keys=True,
                                                              separators=(",", ":")))
             for r in sorted(formats, key=lambda r: r["mcs"])
@@ -344,7 +421,7 @@ def build_catalog(destination: Path, *, inventory: Path | None = None,
         with closing(connect(destination)):
             pass  # Only overwrite a database in this catalog format.
     observed = _observed_codes(formats, archives)
-    candidates = _derived_candidates(observed)
+    candidates = _derived_candidates(observed) + _standard_candidates()
     with tempfile.NamedTemporaryFile(dir=destination.parent, suffix=".sqlite3", delete=False) as handle:
         temporary = Path(handle.name)
     try:

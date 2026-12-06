@@ -1,17 +1,14 @@
-"""CCSDS AR4JA mothers in the research wire order, with all parity columns.
+"""CCSDS AR4JA mother matrices with all parity columns in standard order.
 
 CCSDS 131.0-B-5, section 7.4.2, Tables 7-3 and 7-4 supply the
 permutation parameters. The equivalent entries in 131.0-B-6 are Tables
 8-3 and 8-4. See https://ccsds.org/Pubs/131x0b5.pdf.
 
 Columns are systematic bits followed by three parity blocks p0, p1, p2.
-We list the parity coordinates punctured by CCSDS first, in p0.
-Each candidate independently removes a prefix from each of the
-systematic and parity sections.
+The CCSDS transmission omits p2 (131.0-B-6 section 8.4.2.5). The
+research prefix layout removes a prefix from each of the systematic and
+parity sections, in this same mother column order.
 """
-
-import numpy as np
-
 
 M_VALUES = (128, 256, 512, 1024, 2048, 4096, 8192)
 BLOCK_COUNTS = (2, 4, 8)
@@ -126,6 +123,25 @@ def full_rows(k_b, m):
     return [tuple(sorted(row)) for row in rows]
 
 
+def standard_tx_rows(k_b, m):
+    """Eliminate the trailing M punctured columns over GF(2) for CCSDS.
+
+    The bottom M checks have an identity matrix on p2: check 2M+i
+    expresses p2[i] in transmitted coordinates. Substituting those
+    checks into the first 2M rows gives H_tx in standard wire order.
+    """
+    mother_rows = full_rows(k_b, m)
+    n = (k_b + 2) * m
+    result = []
+    for row in mother_rows[:2 * m]:
+        support = set(row)
+        for col in row:
+            if col >= n:
+                support.symmetric_difference_update(mother_rows[2 * m + col - n])
+        result.append(tuple(sorted(support)))
+    return result
+
+
 def _solve_packed(equations, size):
     """Solve GF(2) equations with coefficients in the low bits and packed RHS above."""
     mask = (1 << size) - 1
@@ -162,6 +178,8 @@ def parity_response(m, k, p):
     bits of the mother. Smaller protographs are suffixes of the K_B=8
     graph at the same M, so they give the same projected map.
     """
+    import numpy as np
+
     if m not in M_VALUES or not (0 < k <= 8 * m and k % 8 == 0 and 0 < p <= 3 * m):
         raise ValueError("expected supported M, byte-aligned 0 < K <= 8M and 0 < P <= 3M")
 
