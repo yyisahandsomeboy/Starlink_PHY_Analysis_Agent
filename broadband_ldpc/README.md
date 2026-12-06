@@ -2,7 +2,7 @@
 
 本库用于从未知录波中辨认**单个 LDPC 码字**的编码配置。完成码字切分、得到发送位数 $N$ 后即可开始查询。$K$ 是可选筛选条件。找到候选后，同一个配置 ID 可以导出发送域校验矩阵、译码用母矩阵和逐位映射。每条记录分别给出标准依据、独立对照和录波证据。
 
-## 第一版收录范围
+## 收录范围
 
 | 码族 | 直接可导出的配置 | 采用的标准及构造 |
 |---|---:|---|
@@ -10,9 +10,14 @@
 | 5G NR | 102 个基准配置 | 3GPP TS 38.212 V19.3.0。BG1、BG2 各覆盖 51 种提升尺寸。给定冗余版本等参数后可另外生成单码块的实际发送布局。[来源与验证](data/nr_sources.md) |
 | Wi-Fi | 38 | IEEE 802.11-2020 与 802.11ay-2021。30 张 HT、DMG、CMMG、EDMG 母矩阵，另收 8 种固定发送布局。相同码长和码率的不同矩阵分别保留。[来源与验证](data/wifi_sources.md) |
 | WiMAX | 114 个标准配置及 1 个逐项收录的备选 | IEEE 802.16e-2005 WirelessMAN-OFDMA。六张基矩阵各有 19 个提升尺寸，发送码长从 576 至 2304，每档相差 96 位。另存一条可与公开实现对照的 5/6 位移差异。[来源与验证](data/wimax_sources.md) |
+| CMMB | 2 个标准配置 | GY/T 220.1—2006 卫星及地面移动多媒体广播。$N=9216$，$K=4608$ 或 $6912$。附录 C 的排列对应实际码字位序，附录 D 定义发送域校验矩阵。[来源与验证](data/cmmb_sources.md) |
+| ISDB-S3 | 12 个标准配置 | ARIB STD-B44。11 个主信号码的 $N=44880$，控制信号 TMCC 缩短其中一个母码后发送 31680 位。[来源与验证](data/isdbs3_sources.md) |
+| CCSDS 高码率遥测 C2 | 1 个标准配置 | CCSDS 131.0-B-6 第 8.3 节。$N=8160,K=7136$。发送序列末尾含两个实际发送的零位，导出矩阵包含这两条约束。[来源与验证](data/ccsds_sources.md) |
+| IPoS 回传 LDPC | 88 个专利候选 | 32 张 OQPSK 母码候选，另有 42 个低三码率的表列布局和 14 个专利明确的 9/10 布局。9/10 的标准文字与专利对删余位置的描述有差异，查询结果另列 14 项标准位序待核的线索。[来源与验证](data/ipos_sources.md) |
+| ABS-S 卫星直播相关专利 | 10 个专利候选 | 根据 CN101150730 附表 A–J 复原 10 张 $N=15360$ 的 QC-LDPC 矩阵。3/4 档的一项坐标采用申请公布本和国际公布本的共同值。8 档码率也见于 GY/T 400—2024 接收机规范，另两档为 1/4、2/5。查询时另列接收机规范线索。[来源与逐表核对](data/abs_s_sources.md) |
 | AR4JA | 30,343 | 复用固定版本的原库。包含 20 张经 25 个 MCS 录波验证的矩阵、9 张 CCSDS 标准矩阵、30,314 个其他前缀派生候选。[原库说明](vendor/ar4ja/README.md) · [固定版本](https://github.com/yyisahandsomeboy/Starlink_PHY_Analysis_Agent/tree/56ee29227d52ffddc674faf51b1eab4a65f4b093) |
 
-配置数按可查询 ID 统计。部分 ID 共用母矩阵，发送布局可以不同。NR 和 Wi-Fi 运行时指定的速率匹配参数单独记录在导出 ID 中。新增四组协议的录波证据栏目前均为空。标准收录、矩阵自检通过、找到独立参考、在星链录波中验证是四件可分别核查的事。
+配置数按可导出的 ID 统计。部分 ID 共用母矩阵，发送布局可以不同。NR 和 Wi-Fi 的运行时速率匹配参数写入导出 ID。星链录波验证仍集中在原 AR4JA 库的 20 张矩阵；其他码族的独立参考和自检证据可逐项查看。卫星链路复用已有波形时，可按实际编码族检索：DVB-RCS2 中使用 S2/S2X 的模式查 `dvb`，NR-NTN 的 NR 共享数据信道查 `nr`。[DVB-RCS2 标准](https://www.etsi.org/deliver/etsi_en/301500_301599/30154502/01.05.01_60/en_30154502v010501p.pdf) · [NR 卫星无线接口规范](https://www.itu.int/epublications/publication/recommendation-itu-r-m-2177-0-02-2026-detailed-specifications-of-the-satellite-radio-interfaces-of-international-mobile-telecommunications-2020-imt-2020)
 
 ## 从码长找到矩阵
 
@@ -26,6 +31,21 @@ python ldpc_catalog.py query --n 6144 --family ar4ja --expand
 python ldpc_catalog.py show ar4ja-2048-1024-512
 python ldpc_catalog.py export ar4ja-2048-1024-512 mcs5.mat
 ```
+
+例如，切出一段 9216 位的卫星码字后，下面第一条命令会列出 CMMB 的两个标准配置。选中其中一项即可导出。TMCC 的例子则说明，应按实际接收的 31680 位查库，即使它使用的母矩阵有 44880 列。
+
+```shell
+python ldpc_catalog.py query --n 9216 --family cmmb
+python ldpc_catalog.py export cmmb-9216-6912 cmmb_34.mat
+python ldpc_catalog.py query --n 31680 --family isdbs3
+python ldpc_catalog.py export isdbs3-tmcc tmcc.mat
+python ldpc_catalog.py query --n 8160 --k 7136
+python ldpc_catalog.py query --n 15360 --family abs-s --json
+python ldpc_catalog.py export abs-s-patent-1_2-15360 satellite_patent.mat
+python ldpc_catalog.py query --n 1200 --k 1080 --family ipos
+```
+
+IPoS 的最后一个例子会同时列出可导出的专利候选和标准位序待核的线索。专利按固定间隔在母码系统位中删余，TIA 文本提到奇偶位，表中这档的删余周期记作 `N/A`。用 `export ipos-oqpsk-1200-9_10-patent-sys17 ipos1200.mat` 可检验专利所描述的具体位序。[两种证据及坐标](data/ipos_sources.md)
 
 - **只知道 $N$。** 先列可导出的实测、标准、逐项推测配置。批量派生候选默认显示数量。使用 `--expand` 展开，或用 `--k` 直接列出相应信息长度的条目。结果最后列出可能符合这个长度的码族、理由和还缺的参数。`--json` 给出结构化结果。
 - **以 $N=576$ 为例。** WiMAX 有六个标准配置，因为 2/3 和 3/4 各有两张基矩阵。它们的 $K$ 取 288、384、432 或 480。加入星链专利 MCS40 的尺寸条件 $K=360$ 后，这六项全部排除，AR4JA 还剩七条前缀候选。专利给出的尺寸可以这样用来筛选，选出哪张矩阵仍需要码字证据。[专利图 4](https://patentimages.storage.googleapis.com/2e/62/5b/a6a6a593992f87/US11792832.pdf#page=5)
@@ -77,4 +97,4 @@ python -B -m unittest discover -s tests -v
 python ldpc_catalog.py query --n 576 --k 360
 ```
 
-从 Git 工作副本可运行 `python package_offline.py --wheel-dir WHEEL目录 --output 离线库.zip`。包内 `SHA256SUMS` 列出各文件的 SHA-256。协议测试包括非零码字、单比特翻转和位映射。公共投影测试穷举小码的所有码字，核对每个可见发送序列是否恰好满足导出的校验方程。四组协议各自的来源说明列出了逐项独立对照覆盖的范围。
+从 Git 工作副本可运行 `python package_offline.py --wheel-dir WHEEL目录 --output 离线库.zip`。包内 `SHA256SUMS` 列出各文件的 SHA-256。协议测试包括非零码字、单比特翻转和位映射。公共投影测试穷举小码的所有码字，核对每个可见发送序列是否恰好满足导出的校验方程。各码族的来源说明列出了逐项独立对照覆盖的范围。

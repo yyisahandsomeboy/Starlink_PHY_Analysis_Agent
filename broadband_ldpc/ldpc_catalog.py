@@ -9,9 +9,12 @@ import numpy as np
 from scipy.io import savemat
 
 from common import finish
-from families import ar4ja, dvb, nr, wifi, wimax
+from families import abs_s, ar4ja, ccsds, cmmb, dvb, ipos, isdbs3, nr, wifi, wimax
 
-PLUGINS = {"dvb": dvb, "nr": nr, "wifi": wifi, "wimax": wimax}
+PLUGINS = {
+    "dvb": dvb, "nr": nr, "wifi": wifi, "wimax": wimax,
+    "ccsds": ccsds, "cmmb": cmmb, "isdbs3": isdbs3, "ipos": ipos, "abs-s": abs_s,
+}
 FAMILIES = tuple(PLUGINS) + ("ar4ja",)
 
 

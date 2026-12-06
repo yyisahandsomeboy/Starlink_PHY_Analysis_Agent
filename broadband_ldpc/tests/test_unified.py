@@ -46,6 +46,53 @@ class ProjectionTests(unittest.TestCase):
 
 
 class UnifiedTests(unittest.TestCase):
+    def test_satellite_standard_ids_and_conditional_lengths(self):
+        self.assertEqual([r["k"] for r in query(9216, family="cmmb")["direct"]], [4608, 6912])
+        self.assertEqual(len(query(44880, family="isdbs3")["direct"]), 11)
+        self.assertEqual(query(31680, family="isdbs3")["direct"][0]["id"], "isdbs3-tmcc")
+        self.assertEqual(query(8160, 7136, family="ccsds")["direct"][0]["id"], "ccsds-8160-7136")
+        self.assertFalse(query(8160, 7136, family="ar4ja")["direct"])
+
+        result = query(15360, 7680, family="abs-s")
+        self.assertEqual([r["id"] for r in result["direct"]], ["abs-s-patent-1_2-15360"])
+        self.assertTrue(all(row["origin"] == "hypothesis" and row["reason"]
+                            and not row["capture"] for row in result["direct"]))
+        hint, = result["conditional"]
+        self.assertEqual(hint["modes"], [{"modulation": "QPSK", "nominal_rate": "1/2",
+                                          "nominal_k": 7680}])
+        self.assertTrue(hint["missing"])
+        self.assertFalse(query(15360, 7777, family="abs-s")["conditional"])
+        self.assertFalse(query(15361, family="abs-s")["conditional"])
+
+        ipos = query(720, 480, family="ipos")
+        self.assertEqual([r["origin"] for r in ipos["direct"]], ["hypothesis"])
+        self.assertIn("720", ipos["direct"][0]["reason"])
+        derived = query(1200, 800, family="ipos")
+        self.assertEqual([r["origin"] for r in derived["direct"]], ["hypothesis"])
+        unresolved = query(1200, 1080, family="ipos")
+        self.assertEqual([(r["id"], r["origin"]) for r in unresolved["direct"]],
+                         [("ipos-oqpsk-1200-9_10-patent-sys17", "hypothesis")])
+        hint, = unresolved["conditional"]
+        self.assertEqual(lookup(hint["candidate_mother"])["n"], 1440)
+        self.assertTrue(hint["missing"])
+
+    def test_satellite_mat_wire_coordinate_roundtrip(self):
+        for candidate in ("cmmb-9216-6912", "isdbs3-tmcc", "ccsds-8160-7136"):
+            with self.subTest(candidate=candidate), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "satellite.mat"
+                meta = export(candidate, {}, path)
+                mat = loadmat(path)
+                tx = mat["tx_positions"].ravel()
+                known = mat["shortened_positions"].ravel()
+                punct = mat["punctured_positions"].ravel()
+                self.assertEqual(mat["H_tx"].shape[1], meta["n"])
+                self.assertEqual(len(tx), meta["n"])
+                self.assertFalse(np.intersect1d(tx, known).size)
+                self.assertTrue(np.array_equal(np.union1d(tx, np.union1d(known, punct)),
+                                               np.arange(1, mat["H_mother"].shape[1] + 1)))
+                self.assertEqual(meta["origin"], "standard")
+                self.assertIsNone(meta["capture"])
+
     def test_discovery_and_evidence(self):
         rows = query(2048, 1024)["direct"]
         self.assertEqual(rows[0]["id"], "ar4ja-2048-1024-512")

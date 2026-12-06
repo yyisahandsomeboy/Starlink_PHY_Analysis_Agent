@@ -1,6 +1,6 @@
 # Starlink 下行 AR4JA 校验矩阵候选库
 
-**只有发送码长，码族也未知时，可以用本仓库的[宽带无线 LDPC 候选库](broadband_ldpc/README.md)。** 它统一查询 DVB-S2/S2X、5G NR、Wi-Fi、WiMAX 和本库的固定版本，给出可导出的矩阵、发送位序及各项验证依据。在仓库根目录运行 `python broadband_ldpc/ldpc_catalog.py query --n 576` 即可开始。以下命令用于单独分析 AR4JA。
+**只有发送码长，码族也未知时，可以用本仓库的[宽带无线 LDPC 候选库](broadband_ldpc/README.md)。** 它覆盖 DVB-S2/S2X、5G NR、Wi-Fi、WiMAX、AR4JA，以及 CMMB、ISDB-S3、CCSDS 高码率遥测等卫星 LDPC 配置。每项可查发送位序和验证依据。在仓库根目录运行 `python broadband_ldpc/ldpc_catalog.py query --n 9216` 即可看到同一码长有哪些候选。以下命令用于单独分析 AR4JA。
 
 输入发送码长 $N$ 即可查询，用已知的信息长度 $K$ 或实测 MCS 可继续筛选。查询按 **星链录波实测 → CCSDS 标准 → 其余规则派生** 排序。每条记录均可导出用于码字校验的发送域矩阵、用于软译码的稀疏母码矩阵，以及两者之间的位位置映射。
 

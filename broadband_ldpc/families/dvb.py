@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from scipy import sparse
 
-from common import Bundle, binary_csr, profile
+from common import Bundle, accumulator_matrix, binary_csr, profile
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 STANDARDS = {
@@ -65,29 +65,12 @@ def profiles():
         yield _profile(*row)
 
 
-def _matrix(table):
-    n = table["frame"]
-    k = 360 * len(table["addresses"])
-    parity_count = n - k
-    offsets = np.arange(360, dtype=np.int32)
-    shift = offsets * (parity_count // 360)
-    rows, cols = [], []
-    for group, seeds in enumerate(table["addresses"]):
-        rows.append(((np.asarray(seeds, dtype=np.int32)[:, None] + shift) % parity_count).ravel())
-        cols.append(np.tile(360 * group + offsets, len(seeds)))
-    parity = np.arange(parity_count, dtype=np.int32)
-    rows.extend((parity, parity[1:]))
-    cols.extend((k + parity, k + parity[:-1]))
-    row = np.concatenate(rows)
-    col = np.concatenate(cols)
-    return sparse.csr_matrix((np.ones(len(row), np.uint8), (row, col)), shape=(parity_count, n))
-
-
 def build(row, options):
     if options:
         raise ValueError("DVB profiles use fixed LDPC bit layouts; no options accepted")
     params = row["parameters"]
-    mother = _matrix(_tables()[params["mother_id"]])
+    table = _tables()[params["mother_id"]]
+    mother = accumulator_matrix(table["addresses"], table["frame"], 360)
     k = params["mother_k"]
     s = params["shortened"]
     parity_count = mother.shape[0]

@@ -50,6 +50,29 @@ class Bundle:
     details: dict = field(default_factory=dict)
 
 
+def accumulator_matrix(addresses, n, group_size):
+    """Lift the first information column of each group and add parity accumulator checks."""
+    k = len(addresses) * group_size
+    parity_count = n - k
+    if parity_count <= 0 or parity_count % group_size:
+        raise ValueError("Parity section must contain a positive integral number of groups")
+    offsets = np.arange(group_size, dtype=np.int32)
+    shifts = offsets * (parity_count // group_size)
+    rows, cols = [], []
+    for group, seeds in enumerate(addresses):
+        anchors = np.asarray(seeds, dtype=np.int32)
+        if np.any(anchors < 0) or np.any(anchors >= parity_count):
+            raise ValueError("Accumulator address outside the parity section")
+        rows.append(((anchors[:, None] + shifts) % parity_count).ravel())
+        cols.append(np.tile(group * group_size + offsets, len(anchors)))
+    parity = np.arange(parity_count, dtype=np.int32)
+    rows.extend((parity, parity[1:]))
+    cols.extend((k + parity, k + parity[:-1]))
+    row, col = np.concatenate(rows), np.concatenate(cols)
+    h = sparse.csr_matrix((np.ones(row.size, np.uint8), (row, col)), shape=(parity_count, n))
+    return binary_csr(h)
+
+
 def qc_matrix(base, z):
     """Expand right shifts: check i in a block uses variable (i + shift) mod z."""
     a = np.asarray(base, dtype=np.int64)
