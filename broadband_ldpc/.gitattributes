@@ -1,0 +1,7 @@
+* text=auto eol=lf
+vendor/ar4ja/** -text
+data/nr_bg*.csv -text
+data/wimax_reference/** -text -whitespace
+*.sqlite3 -text
+*.npz -text
+*.mat -text

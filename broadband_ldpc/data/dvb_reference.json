@@ -1,0 +1,258 @@
+{
+  "dvb-s2-normal-1-2": {
+    "mother_sha256": "f2a32f79eafb440a86fa568ef7ccd01f76ecc7066833fbb367c5938a75d23b75",
+    "test_word_sha256": "ce7f5620fdf0873cbf3cb5d5584d8ef7c3b84ad1488926b6b921cccc76359306"
+  },
+  "dvb-s2-normal-1-3": {
+    "mother_sha256": "851121c441dc149e3f30e4face9999ef063fa35c13bcd0bd8dee4ba79719fd6c",
+    "test_word_sha256": "b00742022898243348f71390a665943b106720074cb7f02760f94d93a9383e64"
+  },
+  "dvb-s2-normal-1-4": {
+    "mother_sha256": "e0f11706cc2872d94483196913867a3468198bd40de31baf23ed1f39cf603738",
+    "test_word_sha256": "a5e0ec879b1419d02a8caa057a093d3cfcb1450495d811ecafe66f0b26c07166"
+  },
+  "dvb-s2-normal-2-3": {
+    "mother_sha256": "9673b43b2de23b9f8f3db78a4ae775d26052297373afa4c9f12896a498d23d95",
+    "test_word_sha256": "e1691d291d2dfe5de9e3c954ec476572a537c298376e026562d879adcc4880dd"
+  },
+  "dvb-s2-normal-2-5": {
+    "mother_sha256": "c81a2e2c82fa9ec198e63d6252dace59d08a9fef99c022e9574db6670d1cdeca",
+    "test_word_sha256": "4c9341cc17cbd78dcfc808a8c58ed3484b505c5a7168cda15b2bc7f597dd0c9b"
+  },
+  "dvb-s2-normal-3-4": {
+    "mother_sha256": "bd6020b5c041d2347646229cb6e8e4bbb0af3b2fa18b96b0aabcfb58c95e128d",
+    "test_word_sha256": "5f65a03e713f95bb63d58ccdc37001b4bcdadccf6ea8d2c1636df8b9c4bec387"
+  },
+  "dvb-s2-normal-3-5": {
+    "mother_sha256": "15ebe89726c25274a7b26761544edd84474842361d2e4a30822b5e299e1743ca",
+    "test_word_sha256": "592921e6d73746620370980eab6af783e99992cb0d642948e5c0f5a3d3e1c277"
+  },
+  "dvb-s2-normal-4-5": {
+    "mother_sha256": "7707794fd8d911544e515c8bfb04190c56dae975512c088dd4231e88dbccc4cf",
+    "test_word_sha256": "dab3d81413a431912671b51224f60b9556faccbd03b48ef32e4c6a5984444597"
+  },
+  "dvb-s2-normal-5-6": {
+    "mother_sha256": "e9992ab9d44bcc55f294391ce58bb0f3834c3b7e164aa070312e6847ab1f83bf",
+    "test_word_sha256": "9a36da8876a263679287f3400fdeb4efb358a66abad5a8d181b9557e79816d1e"
+  },
+  "dvb-s2-normal-8-9": {
+    "mother_sha256": "17ca8d1318178aecd68800aecf4974118eb61a609ac66efc0a57c6f3fdbb8d7e",
+    "test_word_sha256": "a2760b314498513f4c57eff1ca212e4085d7c58dd4517914a328dc2363b58507"
+  },
+  "dvb-s2-normal-9-10": {
+    "mother_sha256": "4168663c2ca4de725676e75164c4fe92ad5c271cc012015a8bc05289c6c60152",
+    "test_word_sha256": "b7ceee6fc6e0bcb3fbaa08428d0b892ef7dd91a0bc7775de9d89e0b1143d3613"
+  },
+  "dvb-s2-short-1-2": {
+    "mother_sha256": "3b47ad5a8f34a8af26ee867d1d6180060442a12260f4969cdbab616e6ea39819",
+    "test_word_sha256": "980586116d240236f8a39bdc21d2132cccb805e71031f3e7d621b04a8077a501"
+  },
+  "dvb-s2-short-1-3": {
+    "mother_sha256": "5fe32f51506c9f7605c1cd9692bbc6d3e53da5f358295dbfa1f1eeff28720f81",
+    "test_word_sha256": "449d14e05eabaa513a3be9b6a5dadf296d06e571be99f541cbd5eea3a9c9d007"
+  },
+  "dvb-s2-short-1-4": {
+    "mother_sha256": "c22c34162c548b4258b9e83934b4c2e301728c0388d44380086acc94c775fbba",
+    "test_word_sha256": "fce737329999a55b4366f7582da5d873fef4311c65a39f236d803221769fceb8"
+  },
+  "dvb-s2-short-2-3": {
+    "mother_sha256": "85cb358dcc1d4a0db923cb3f6ba671450cc7f7ebc97513f793789f7a5e519b5f",
+    "test_word_sha256": "e9b64f1c926a116ed2206bb2a69de1f8173f80ee8ed97d3231f4a8ae16f7a638"
+  },
+  "dvb-s2-short-2-5": {
+    "mother_sha256": "9a33374ed602c2ffe24f6648eda3b50797eec9d99db1ad34dcee1a27d6e50b93",
+    "test_word_sha256": "aaeaf79cc6446cf057d0760a6325068b5a22031ffc1456a7d93089b69ff8d9cc"
+  },
+  "dvb-s2-short-3-4": {
+    "mother_sha256": "680731841c74f149caefba635e53b65f0df2a7a548f435821ca5c6b4c38251b6",
+    "test_word_sha256": "b776994d2265047b71cb7bbd5e565b688dc8e7712093ae7614196364db06c648"
+  },
+  "dvb-s2-short-3-5": {
+    "mother_sha256": "9a741527a189cfbf656da9f1bbdfddd761e6b5cb6e931e72aca7c2808bc2483d",
+    "test_word_sha256": "75367dad77f1c9db5f62a9e406422c666323cc64145d7d9e332d5f3fe9010965"
+  },
+  "dvb-s2-short-4-5": {
+    "mother_sha256": "50049029e938fa6b2898193beecc9f0510ca6208cefd4c38956f2c56994b576d",
+    "test_word_sha256": "030ac34b5bdfcf72069dc9f1a794c37820606c7f6511f4342f560d6a18e9771a"
+  },
+  "dvb-s2-short-5-6": {
+    "mother_sha256": "9e7ccfabbf64fffc31d6392ec618d8de3156a8efff013ae948bd96e44dc01836",
+    "test_word_sha256": "90c3ca035289bbc7b62cb85d03053895a486506590ba72403abeb4aa38ba3bdf"
+  },
+  "dvb-s2-short-8-9": {
+    "mother_sha256": "6730388ea967b4900daf049eb376a84c33a9b0b99e987714f5cee7fc9dc7036d",
+    "test_word_sha256": "1f48b8d119ca5a1af978fde4a34dff740923a100867fddfef7970332e5ecd8df"
+  },
+  "dvb-s2x-medium-1-3": {
+    "mother_sha256": "9531424c3528539886ea29c3acd800bfa3cac929d4712b0fa858f4c8df735b97",
+    "test_word_sha256": "6a09f14ba448fc603c0c815e032967ba1a0908eac96fce793f9111e3da2cdf36"
+  },
+  "dvb-s2x-medium-1-5": {
+    "mother_sha256": "fee1be6cf3dddff161ee22b170c92b98dc75f617abcdac5e3e2065d34beb11f4",
+    "test_word_sha256": "639dff4226fb988b6461e77f9fe599ade719dc613c280d5119f08e44766ed14e"
+  },
+  "dvb-s2x-medium-11-45": {
+    "mother_sha256": "ab25f6574dd07398c3dbd226a28be47340c5345a4bf01edfa23fd9a5d98cfc70",
+    "test_word_sha256": "dce68a0ad416d2dc9f25ff02f34ba9a600775f0fdd274a3770904c03343158de"
+  },
+  "dvb-s2x-normal-100-180": {
+    "mother_sha256": "1839d6fc26fe803193208faa11c98c69cf8359e0999b7a3a153a997581b1f487",
+    "test_word_sha256": "049eae0f49713a410920e2880aaeb161894b198a948eccda3c648becc462b754"
+  },
+  "dvb-s2x-normal-104-180": {
+    "mother_sha256": "72040fab0ff4c90c47ada307b2f4998061ff2ff7eb9d7e228eb7d554b6b2fc34",
+    "test_word_sha256": "e3c1dd1feb79e011215e0d1539849242df577e02cfc585ba17ec06371d67a010"
+  },
+  "dvb-s2x-normal-11-20": {
+    "mother_sha256": "58c4fe48b6ba1f30d86c84de4696783e6c9050d799d280fb4faaef0cdefd15f2",
+    "test_word_sha256": "5b41a751b9611acdfeef42fe57b33523805aaf140f9931301c25b0e67bbaa1cb"
+  },
+  "dvb-s2x-normal-116-180": {
+    "mother_sha256": "cc679035b8cdb0a5222464cd9c492c6cd9521674a0e699d6fd50f54136ad5938",
+    "test_word_sha256": "83e4f57cf5fe348375caebcd0f2d689d3a7848ffa8c8e302bcfc4fb064b6b287"
+  },
+  "dvb-s2x-normal-124-180": {
+    "mother_sha256": "fc96dad052b443163b6d9db49d80f863a9d4a4f648bfb69ef80c5283ab789148",
+    "test_word_sha256": "3d17f8dcbaad20e88ab99044a5ba21a513014ebfd81c5772c521cdd0409a07cb"
+  },
+  "dvb-s2x-normal-128-180": {
+    "mother_sha256": "0272bd00d43128c5bfdfd40285e9e10c8055e75cc7e45601115493a167f4c2e5",
+    "test_word_sha256": "8b3e58287a8c165448a7ea96ab3a1e6df97e1c190511e898f2ae52d15ebe792a"
+  },
+  "dvb-s2x-normal-13-18": {
+    "mother_sha256": "50a60cd1ba62186e4513b28172daa2028a3ef3a4643120418d2ceef09713ac63",
+    "test_word_sha256": "6ff2e47f4740843da756740ce0affa9b41daf47bd2d26af7b9f4dee417c329a3"
+  },
+  "dvb-s2x-normal-13-45": {
+    "mother_sha256": "2a3ea3f55df907d681d3d2963b266350ef0cf6521043e974507c27a0f702ddc9",
+    "test_word_sha256": "6c996eff10ef6f68e77a757467622c3de5e1e93d1c17035e08c25ebcb7a9f20b"
+  },
+  "dvb-s2x-normal-132-180": {
+    "mother_sha256": "2c8a9b646c20382c9fef74467c125d5ea7621e3eb159fc3a4236bb8208849379",
+    "test_word_sha256": "1851768e1afa3f967c983ef7126b6cb67b5546d0c623d41f3440c394a70913ce"
+  },
+  "dvb-s2x-normal-135-180": {
+    "mother_sha256": "a2058e18b9550aafda712212d43ba1032d40f5ccede8e71b8b6222c8960ba196",
+    "test_word_sha256": "08423044c168fc7eac0540495e16d07204409056c52c0f055e8fe1c16627b308"
+  },
+  "dvb-s2x-normal-140-180": {
+    "mother_sha256": "884aaab58c6f760d2aebaa6e8d72614c89e5c418c6271842809f3c510e7cced8",
+    "test_word_sha256": "c48371ec9e910fb10689617703ea3e92dedc26673d2ccadb5e9c8ac6ecf81335"
+  },
+  "dvb-s2x-normal-154-180": {
+    "mother_sha256": "09b384bbbce2ebcdb910d3e262f0f614764fb075c93ffb40a2d18a59e2a0d2eb",
+    "test_word_sha256": "3b31333b2844ef7ea9f5fef76055af9bd23ac6f2e4b719a3a60ec5d8a9ec9f52"
+  },
+  "dvb-s2x-normal-18-30": {
+    "mother_sha256": "92551b04bbff777c9ae0eb479f48ac0c71b9348aeff3737b5dd2dfd36a6ee3e4",
+    "test_word_sha256": "d03d2d71cacef3662a830d44e6303769db0fa2013872c53cc742123f99148f3c"
+  },
+  "dvb-s2x-normal-2-9": {
+    "mother_sha256": "0056cd6514ee63b15c65a6794ef49df1d4594d0655056c32958923ec443473a7",
+    "test_word_sha256": "f5f8a4850bc20a07755914a71471d118f6a4bf9fb1eef84de716fa6e9587ce36"
+  },
+  "dvb-s2x-normal-20-30": {
+    "mother_sha256": "820edc7cf65b4d4f93521216859c00e2d128442f3c6c056ed99656bd3183f834",
+    "test_word_sha256": "66fdb2257e5f4900d0232b1aba752a939dc7331b93321fa69539bf4f07904a46"
+  },
+  "dvb-s2x-normal-22-30": {
+    "mother_sha256": "9d34cbada78cc013369410ff0fbb75fab9eb96c2dcb9e0fe2bed7f685591817f",
+    "test_word_sha256": "ff3473d5c38ea394e6decf0b312db71fc9d4af125ada5843f56b74483f0ca487"
+  },
+  "dvb-s2x-normal-23-36": {
+    "mother_sha256": "35068ba6b190af7ec794f4cc402d1ecaf3e941b91d337ddbbebe5514b26e0cb1",
+    "test_word_sha256": "b6d862f0ae68c69f9b597b894ec90ba64354eef3acdf98f92aea1ff4ca4aeaaa"
+  },
+  "dvb-s2x-normal-25-36": {
+    "mother_sha256": "f9a40b847528ebec3bf5d308007459219fc26a7d24eaf89642febd089c3669c4",
+    "test_word_sha256": "4d2f50be00799dcc299fe0d8a6c65cb8ad0a4af16f0e435a81a0e50af9c9d64d"
+  },
+  "dvb-s2x-normal-26-45": {
+    "mother_sha256": "118801c3e3cba1e91b78c410bb3b388b00cf982c467a887d83f04445c8efe910",
+    "test_word_sha256": "a316eae4b72e1ee63acbfa786dc9e80e5f20df4d82a87292a839b7b39b6edb3e"
+  },
+  "dvb-s2x-normal-28-45": {
+    "mother_sha256": "3f71d527aae7fa929769d1497cf42a58a18be671268730a6ea3ae6b93bdc5918",
+    "test_word_sha256": "094920d8873295655ede8590a551f20351ca84d21aa25491799b1f0aa96366a6"
+  },
+  "dvb-s2x-normal-7-9": {
+    "mother_sha256": "3781ba33fc52c73794132497205c094499c6ecb652015c36d89169aab9bc876e",
+    "test_word_sha256": "219d0f815795c0489df16c7a023f281563b501cb200bb65bed071a1281dc97db"
+  },
+  "dvb-s2x-normal-9-20": {
+    "mother_sha256": "793c176af61094b1518621292ec02c724786d42a09a6e643e5ce8c762e36c65c",
+    "test_word_sha256": "fbe660294d33ad863fdda6907e02b34a3f3e93276101bdc973f99568d63f2cb3"
+  },
+  "dvb-s2x-normal-90-180": {
+    "mother_sha256": "98322807891fafa51b3df8021f371c229297d81ff79d26d289afd771f50babe6",
+    "test_word_sha256": "12d219bfb7192ea3148d9aae352be2f8914f3855418db70b0b27f05b732abd3a"
+  },
+  "dvb-s2x-normal-96-180": {
+    "mother_sha256": "55619698290efb2d3da33f0398fb8fb2bbe07be1410fdb5f0444487e07a64e6a",
+    "test_word_sha256": "350589444b3dd26ee726720735864c709d4c28ac437034e9c786930e85684654"
+  },
+  "dvb-s2x-short-11-45": {
+    "mother_sha256": "1048893c12a310c7a91ead8e851e5704564d2ee0f29a60b3ad07af0fbae45bcb",
+    "test_word_sha256": "8f7dbbb32dd70d8d26c39fb1649455b63ef933ac3510294fdd21d16acf058b98"
+  },
+  "dvb-s2x-short-14-45": {
+    "mother_sha256": "b229d742168a4ca9da0f05876a6cbef8398a8f71076717642bccc04528b77bab",
+    "test_word_sha256": "b3157f24bd6fef888354198831220ad3f73f1ebbf0120c3eb93bd14d2112a002"
+  },
+  "dvb-s2x-short-26-45": {
+    "mother_sha256": "58bdb2d0f862ade63cae9e404cbc5bcc0ab62288ba12ec34586647f31e8e317e",
+    "test_word_sha256": "e324f86f64d24ac54c6b9e419c8649645ca39fae3de1e7ff06e6461598b55731"
+  },
+  "dvb-s2x-short-32-45": {
+    "mother_sha256": "ea19a79dd10f5028eb624c999f41c0e2c298cbafc9ef7d312e310069af80572d",
+    "test_word_sha256": "d4c530628405adec07364587d6086c58a86a21143157a25be8c635b122798b12"
+  },
+  "dvb-s2x-short-4-15": {
+    "mother_sha256": "5e8dd421110f972d9db1c368be8b74159d88edbaf6a54e3282cfa1e18b71f356",
+    "test_word_sha256": "8d58baa703cf07c86f86e195a2a87335f67aee96983427c2bfea67a1fb7fca17"
+  },
+  "dvb-s2x-short-7-15": {
+    "mother_sha256": "a9b1a710aaf4addfd73e0c20066be9aa1ef9d14427c7ae211f50aaac4a87a3a3",
+    "test_word_sha256": "dece4822eef088fc68eb2da7496f147d3058335bffc6228a9de1ad3c851e17d0"
+  },
+  "dvb-s2x-short-8-15": {
+    "mother_sha256": "31304c6a702edeb75a20dbe60d498d65a13444b96c7dfa05337150a8c73c623d",
+    "test_word_sha256": "ff161322f3aeefe222d6deedef13c6d8c1ffbdd15f5cb3042f88eca62117a554"
+  },
+  "dvb-s2x-vlsnr-medium-1-3": {
+    "mother_sha256": "9531424c3528539886ea29c3acd800bfa3cac929d4712b0fa858f4c8df735b97",
+    "test_word_sha256": "a9a14f995ef7f36fd07a13d86a685b2243e008358cdeb6e60a454ab89709e98c"
+  },
+  "dvb-s2x-vlsnr-medium-1-5": {
+    "mother_sha256": "fee1be6cf3dddff161ee22b170c92b98dc75f617abcdac5e3e2065d34beb11f4",
+    "test_word_sha256": "e1b82945b87312e1734b6a14f4e8a2e480198470485d63ceda11ae26407bd770"
+  },
+  "dvb-s2x-vlsnr-medium-11-45": {
+    "mother_sha256": "ab25f6574dd07398c3dbd226a28be47340c5345a4bf01edfa23fd9a5d98cfc70",
+    "test_word_sha256": "23c9815bffdadff7f84907ebf129d4ecc61b3a40ef99da91c90a997943d11018"
+  },
+  "dvb-s2x-vlsnr-normal-2-9": {
+    "mother_sha256": "0056cd6514ee63b15c65a6794ef49df1d4594d0655056c32958923ec443473a7",
+    "test_word_sha256": "00a9e21a85120cd4a941532aafea8143a53d681cf5641ffc36f043516977fba8"
+  },
+  "dvb-s2x-vlsnr-short-1-3": {
+    "mother_sha256": "5fe32f51506c9f7605c1cd9692bbc6d3e53da5f358295dbfa1f1eeff28720f81",
+    "test_word_sha256": "163b32066f44b9f971de7f3a24d01cd49752f4e97634c0e00ffa534ccd33073c"
+  },
+  "dvb-s2x-vlsnr-short-1-5": {
+    "mother_sha256": "c22c34162c548b4258b9e83934b4c2e301728c0388d44380086acc94c775fbba",
+    "test_word_sha256": "ef25d12d48558e27797f3420ac327d46a6b44f4115a3a1c447b2ff791b5817b9"
+  },
+  "dvb-s2x-vlsnr-short-1-5-sf2": {
+    "mother_sha256": "c22c34162c548b4258b9e83934b4c2e301728c0388d44380086acc94c775fbba",
+    "test_word_sha256": "99f85996704e2846392cc7c5caa737fb4bf916f153b432f6d1fee093631d50e6"
+  },
+  "dvb-s2x-vlsnr-short-11-45-sf2": {
+    "mother_sha256": "1048893c12a310c7a91ead8e851e5704564d2ee0f29a60b3ad07af0fbae45bcb",
+    "test_word_sha256": "5b4c1718f1b93361453b0f62dbc6551f2bf0c557f5a8413fe75d5cb7c60bf278"
+  },
+  "dvb-s2x-vlsnr-short-4-15": {
+    "mother_sha256": "5e8dd421110f972d9db1c368be8b74159d88edbaf6a54e3282cfa1e18b71f356",
+    "test_word_sha256": "bd7f563d6ddd2bbac2a165e0926ed41469032f9bba46bc273103d14699b84ce2"
+  }
+}
