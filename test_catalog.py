@@ -60,23 +60,59 @@ def compact_parity_generator(h_tx, k, m):
 
 class CatalogTests(unittest.TestCase):
     def test_scope_and_priority(self):
-        prefix_counts = {512: 426, 576: 474, 2048: 1308, 8192: 3198, 16384: 4351}
-        standard_lengths = {n for n, _, _ in REFERENCE}
+        lengths = {512, 576, 2048, 8192, 16384} | {n for n, _, _ in REFERENCE}
         with closing(index.connect()) as db:
             counts = index.summary(db)
             self.assertEqual((counts["effective_codes"], counts["prefix_codes"], counts["aliases"]),
-                             (9766, 9757, 25030))
+                             (30343, 30334, 72915))
             self.assertEqual((counts["observed_mcs"], counts["archived_matrices"],
                               counts["standard_matrices"]), (25, 20, 9))
-            self.assertEqual(set(counts["by_N"]), set(prefix_counts) | standard_lengths)
-            for n in counts["by_N"]:
+            self.assertEqual(set(counts["by_N"]), lengths)
+            for n in lengths:
                 with self.subTest(n=n):
                     found = index.find_candidates(db, n=n)
-                    self.assertEqual(sum(x.layout == "prefix" for x in found), prefix_counts.get(n, 0))
-                    self.assertEqual(sum(x.layout == "ccsds" for x in found), int(n in standard_lengths))
+                    # For each mother, keeping at least eight bits on both sides
+                    # bounds K from below by N-3M and from above by K_B*M.
+                    expected = {
+                        (k, m, b) for m in (128, 256, 512, 1024, 2048, 4096, 8192)
+                        for b in (2, 4, 8)
+                        for k in range(max(8, n - 3 * m), min(b * m, n - 8) + 1, 8)
+                    }
+                    actual = {(x.k, x.m, b) for x in found if x.layout == "prefix" for b in x.aliases}
+                    self.assertSetEqual(actual, expected)
+                    standard = {(x.n, x.k, x.m) for x in found if x.layout == "ccsds"}
+                    self.assertSetEqual(standard, {key for key in REFERENCE if key[0] == n})
+                    self.assertEqual(len(found), len({(k, m) for k, m, _ in expected}) + len(standard))
                     order = {"observed": 0, "standard": 1, "derived": 2}
                     ranks = [order[x.priority_class] for x in found]
                     self.assertEqual(ranks, sorted(ranks))
+
+    def test_new_6144_prefix_projection(self):
+        n, k, m = 6144, 4096, 1024
+        with closing(index.connect()) as db:
+            shared = index.find_candidates(db, n=n, k=k, m=m)
+            self.assertEqual([x.id for x in shared], ["ccsds-6144-4096-1024", "6144-4096-1024"])
+            standard = export_and_read(db, shared[0].id)
+            prefix = export_and_read(db, "6144-4088-1024")
+
+        # Shorten eight zero information bits and retain eight more parity bits
+        # to reach the same N. Excite the second circulant in the standard G.
+        self.assertEqual((prefix["S"].item(), prefix["D"].item()), (8, 1016))
+        positions = prefix["tx_positions"].ravel() - 1
+        np.testing.assert_array_equal(positions, np.r_[8:k, k + 1016:k + 3 * m])
+        info = np.zeros(k, dtype=np.uint8)
+        info[m // 4] = 1
+        parity = compact_parity_generator(standard["H_tx"], k, m)[1]
+        std_word = np.concatenate((info, parity))
+        mother = standard["H_mother"].astype(np.uint8)
+        hidden = (mother[2 * m:, :n] @ std_word) % 2
+        full_word = np.concatenate((std_word, hidden))
+        self.assertFalse(np.any((mother @ full_word) % 2))
+        tx = prefix["H_tx"].astype(np.uint8)
+        word = full_word[positions]
+        self.assertFalse(np.any((tx @ word) % 2))
+        word[-1] ^= 1
+        self.assertTrue(np.any((tx @ word) % 2))
 
     def test_standard_exports(self):
         with closing(index.connect()) as db:
