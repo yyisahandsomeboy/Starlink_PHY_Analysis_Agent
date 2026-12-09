@@ -97,4 +97,15 @@ python -B -m unittest discover -s tests -v
 python ldpc_catalog.py query --n 576 --k 360
 ```
 
-从 Git 工作副本可运行 `python package_offline.py --wheel-dir WHEEL目录 --output 离线库.zip`。包内 `SHA256SUMS` 列出各文件的 SHA-256。协议测试包括非零码字、单比特翻转和位映射。公共投影测试穷举小码的所有码字，核对每个可见发送序列是否恰好满足导出的校验方程。各码族的来源说明列出了逐项独立对照覆盖的范围。
+从 Git 工作副本可运行 `python package_offline.py --wheel-dir WHEEL目录 --output 离线库.zip`。包内 `SHA256SUMS` 列出各文件的 SHA-256。
+
+### 验证证据
+
+| 检查 | 覆盖的证据 |
+|---|---|
+| 星链录波 | AR4JA 的 20 张发送域矩阵有 25 个 MCS 的归档证据。AR4JA 专项库另用 UT MCS5 和西电 MCS68 共 13 个码字复查了导出后的位序、软译码和校验。[专项库的验证范围](https://github.com/yyisahandsomeboy/Starlink_PHY_Analysis_Agent/blob/main/README.md#验证) |
+| 标准与交叉对照 | 各码族来源页给出标准条款与参考范围。以卫星新增项为例，CCSDS C2 有 MathWorks 独立码字，ISDB-S3 有独立实现对照，CMMB 对照了标准的完整矩阵与位序并另核对专利中的初始矩阵系数。CMMB 的测试码字由标准数表构造。[CCSDS C2](data/ccsds_sources.md) · [ISDB-S3](data/isdbs3_sources.md) · [CMMB](data/cmmb_sources.md) |
+| 专利候选 | IPoS 和 ABS-S 的校验矩阵、非零码字和翻位对照来自公开专利数表。IPoS 有两列与 TIA 算例相符的局部外部证据。两组候选的设备发送位序和整码仍待独立确认。[IPoS](data/ipos_sources.md) · [ABS-S](data/abs_s_sources.md) |
+| 通用计算与导出 | 回归覆盖非零码字、单比特翻转、位映射及 MAT 文件回读。公共投影测试穷举小码的全部码字，比对导出的 `H_tx` 确定的可见序列集合。AR4JA 批量派生项按规则索引，误帧率与译码复杂度尚待测量。 |
+
+查询输出的 `ref=yes` 表示存在外部对照，覆盖范围以各项的 `independent` 和 `wire_independent` 为准。以 CMMB 为例，外部资料核对了初始行系数，实际位序依据规范性附录，录波字段 `capture` 为空。

@@ -4,7 +4,7 @@
 
 输入发送码长 $N$ 即可查询，用已知的信息长度 $K$ 或实测 MCS 可继续筛选。查询按 **星链录波实测 → CCSDS 标准 → 其余规则派生** 排序。每条记录均可导出用于码字校验的发送域矩阵、用于软译码的稀疏母码矩阵，以及两者之间的位位置映射。
 
-本库覆盖 **12 种发送码长、30,343 种码**。全部 12 种码长均按 8 位步进进行前缀缩短与删余，共有 72,915 套派生参数，去重后为 **30,334 种前缀码**，其中 20 张矩阵由 UT 和西电录波的 25 个 MCS 验证。另收录 **9 张 CCSDS 标准矩阵**，带录波或标准依据的优先条目共 **29 条**。录波中的帧同步、解映射和码字切分需在查询前完成。
+本库覆盖 **12 种发送码长、30,343 种码**。候选库对全部 12 种码长按 8 位步进枚举前缀缩短与删余，共有 72,915 套派生参数，去重后为 **30,334 种前缀码**。其中 20 张矩阵对应 UT 和西电录波中已有证据的 25 个 MCS。另收录 **9 张 CCSDS 标准矩阵**，带录波或标准依据的优先条目共 **29 条**。录波中的帧同步、解映射和码字切分需在查询前完成。
 
 ## 查询与导出
 
@@ -56,7 +56,7 @@ python catalog.py export 2048-1024-512 mcs5.mat
 
 **母码。** 三种 AR4JA 原型图分别有 $K_B=2,4,8$ 个信息子块和 3 个奇偶子块。按 CCSDS 置换表展开后，每块大小为 $M$，母码矩阵 $H_\mathrm{mother}$ 为 $3M$ 行、$(K_B+3)M$ 列。两种发送布局使用相同的母码列序，先放信息段，再放三个奇偶块 $p_0,p_1,p_2$。[CCSDS 131.0-B-6，第 8.4.2 节](https://ccsds.org/wp-content/uploads/gravity_forms/5-448e85c647331d9cbaf66c096458bdd5/2026/06/131x0b6ec1.pdf#page=61)
 
-**星链前缀布局（`prefix`）。** 三种原型图与 $M\in\{128,256,512,1024,2048,4096,8192\}$ 全配对，给出 21 个派生起点。信息段前 $S$ 位固定为零并省略发送，奇偶段前 $D$ 位参与编码并省略发送。保留的两段按原位序拼接。对表中全部 12 种 $N$ 按 8 位步进枚举 $S,D$，信息和奇偶各至少保留 8 位。
+**前缀候选布局（`prefix`）。** 三种原型图与 $M\in\{128,256,512,1024,2048,4096,8192\}$ 全配对，给出 21 个派生起点。信息段前 $S$ 位固定为零并省略发送，奇偶段前 $D$ 位参与编码并省略发送。保留的两段按原位序拼接。对表中全部 12 种 $N$ 按 8 位步进枚举 $S,D$，信息和奇偶各至少保留 8 位。8 位是候选库采用的枚举间隔。具体档位的实际缩短和删余仍需样本支持。
 
 $$
 K=K_BM-S,\qquad P=3M-D,\qquad N=K+P.
@@ -70,14 +70,14 @@ $$
 
 `catalog.sqlite3` 已保存 **20 张录波验证的矩阵和 9 张标准矩阵**的完整稀疏行。CSR 格式以 32 位行指针和 16 位非零列号保存，每张矩阵附支持集的 SHA-256。其余 30,314 个前缀条目在 SQLite 中保存构造参数，选中后可离线生成。`summary` 的 `aliases` 统计前缀派生参数组，`standard_matrices` 统计实际存储的标准矩阵。
 
-数据库可用随库的实测记录和代码重建。旧版数据库也可作为 `--source-db` 输入，生成新版到另一文件。
+可从随库的 SQLite 重建索引和矩阵。保存实测矩阵的旧版数据库也可作为 `--source-db` 输入，生成新版到另一文件。
 
 ```bash
 python catalog_index.py rebuilt.sqlite3 --source-db catalog.sqlite3
 python catalog.py --db rebuilt.sqlite3 summary
 ```
 
-也可以用原始的实测配置清单及行支持集重建。
+也可以下载研究仓库中的原始实测配置清单和行支持集，将它们放在当前目录再执行下面的命令。[实测配置清单](https://github.com/yyisahandsomeboy/starlink_phy/blob/e03a975ef91f2ee4e3149da27a5daede5d6b304f/matlab/protocol_receiver/models/ar4ja_observed_mcs.json) · [有效矩阵行支持集](https://github.com/yyisahandsomeboy/starlink_phy/blob/e03a975ef91f2ee4e3149da27a5daede5d6b304f/matlab/protocol_receiver/models/ar4ja_effective_rows.json)
 
 ```bash
 python catalog_index.py rebuilt.sqlite3 --inventory ar4ja_observed_mcs.json --matrices ar4ja_effective_rows.json
@@ -135,12 +135,20 @@ decoded_info = decoded_tx(1:double(d.K));
 
 ## 验证
 
+### 随库可复跑的检查
+
 ```bash
 python -m unittest -v test_catalog
 ```
 
-- **九张标准矩阵。** 回归测试从每张导出的 `H_tx` 反求准循环生成矩阵的各循环块首行，与独立 CCSDS 编码器的参考摘要核对，并检查母码及发送码的位映射。发布验算另外逐个激励九档的全部 **64,512 个信息基向量**，每个参考码字在对应发送域矩阵上的综合征均为零。参考生成矩阵取自 MathWorks Satellite Communications Toolbox，日常回归测试只需 Python、NumPy 与 SciPy。[CCSDS 标准编码原理](https://ccsds.org/wp-content/uploads/gravity_forms/5-448e85c647331d9cbaf66c096458bdd5/2026/06/131x0b6ec1.pdf#page=64) · [MathWorks 的 CCSDS 编码配置](https://www.mathworks.com/help/wireless-hdl/ref/ccsdsldpcencoder.html)
-- **同尺寸的两种发送码。** 对全零信息段仅将第一个信息位置 1。标准 2048 位码的奇偶段前四字节为 `CF A7 94 F4`，实测 MCS5 对应 `71 EF 3F DF`。标准 8192 位码对应 `61 6D B5 83`，实测 MCS3/12/27 对应 `32 4A FD 5D`。两个标准码字各自通过标准矩阵校验，输入同尺寸的实测矩阵时得到非零综合征。[IRIG 106 第 2 章附录 2-D，生成矩阵表](https://www.trmc.osd.mil/wiki/download/attachments/335389015/106-24.pdf?api=v2#page=123)
-- **录波与软译码。** 此前逐个信息位验证了 20 张实测矩阵的 87,936 条校验关系。本次用新版导出包重放 UT 的 MCS5（6 个码字）和西电的 MCS68（7 个码字），全部 **69,632 个发送位**逐位匹配录波参考结果，各码字翻转一位后均被校验检出。另用原生 MATLAB 的独立编码器为九个标准档各生成 3 个非零码字，27 个码字均通过发送域与母码校验。标准 2048 位码的母码软译码测试纠正了一个错误的信息位判决。
-- **新增码长的前缀导出。** 七种码长各导出一组同时执行缩短和删余的候选，读回 `.mat` 后核对位序。独立参考编码器产生的非零码字在发送域和母码上均通过校验。对每组分别翻转一个发送信息位和一个发送奇偶位，14 次均得到非零综合征。
-- **索引与重建。** 按每个母码允许的 $K$ 区间独立枚举，核对了 12 种码长的每个前缀条目及其派生参数。与扩容前的库逐项对照，原有 9,766 个条目、20 张实测矩阵及 9 张标准矩阵均一致。九张标准矩阵与相同 $(N,K)$ 下的全部 36 个前缀候选，其最后 8 个信息位到最后 8 个奇偶位的编码响应均可区分。SQLite 完整性和外键检查通过。从扩容前和扩容后的数据库重建，所得文件逐字节一致，大小为 **4,898,816 字节（4.67 MiB）**。
+回归测试核对全部 12 种码长的索引和排序、单个 6144 位前缀候选的发送位序及翻位负对照，以及九张标准矩阵的导出。它从标准 `H_tx` 反求准循环生成矩阵各块的首行，再与库内保存的 MathWorks 参考摘要比较。使用 Python、NumPy 和 SciPy 即可运行。[回归代码与九档参考摘要](test_catalog.py)
+
+同一组 $(N,K,M)$ 也可以对应不同的码。只把第一个信息位置 1，2048 位标准码的奇偶段前四字节为 `CF A7 94 F4`，星链 MCS5 为 `71 EF 3F DF`。8192 位标准码为 `61 6D B5 83`，星链 MCS3/12/27 为 `32 4A FD 5D`。两个标准参考码字各自通过对应的标准矩阵校验，输入同尺寸的星链实测矩阵时均产生非零综合征。[RCC IRIG 106-24，第 2 章附录 2-D](https://www.trmc.osd.mil/wiki/download/attachments/335389015/106-24.pdf?api=v2#page=123)
+
+### 研究归档和另行验算
+
+- **星链实测证据。** UT 和西电的研究归档记录了 25 个 MCS 的实际样本、译码条件和通过数量，合并后对应 20 张发送域矩阵。有些档位的样本只有一个码字，MCS75、81 的部分样本使用已知填充辅助。原始记录逐档列出这些条件。[原 23 档的实测记录](https://github.com/yyisahandsomeboy/starlink_phy/blob/e03a975ef91f2ee4e3149da27a5daede5d6b304f/docs/AR4JA_OBSERVED_MCS.zh-CN.md) · [MCS42、93 的后续验证](https://github.com/yyisahandsomeboy/starlink_phy/blob/e03a975ef91f2ee4e3149da27a5daede5d6b304f/docs/UT_ARCHIVE_LDPC_RECOVERY.zh-CN.md)
+- **归档矩阵与母码的代数一致性。** 对 20 张归档矩阵，按各自的缩短和删余布局，检查了母码生成的全部 **170,112 个信息基向量**。所得码字满足归档矩阵的全部校验方程。**87,936 是这 20 张矩阵的校验方程总行数。** 这一结果核对的是发送域编码关系。产生相同发送码的母码参数可以作为不同别名。[归档矩阵](https://github.com/yyisahandsomeboy/starlink_phy/blob/e03a975ef91f2ee4e3149da27a5daede5d6b304f/matlab/protocol_receiver/models/ar4ja_effective_rows.json)
+- **导出后的录波重放。** 将归档的 UT MCS5 软符号（6 字）和西电 MCS68 软符号（7 字）输入导出的母矩阵。恢复的 **69,632 个发送位**与同一批观测经归档参考接收路径产生的码字逐位一致，均通过 `H_tx` 校验。对每字翻转首位后，MCS5 的综合征各有 2 位非零，MCS68 各有 4 位非零。逐位一致率的基准是参考译码输出，误码率和误帧率需要已知发送真值和更多样本。
+- **CCSDS 独立参考。** 采用 MathWorks Satellite Communications Toolbox 的 CCSDS 生成矩阵，对九档合计 **64,512 个信息基向量**编码。所有参考码字通过对应 `H_tx` 的校验。另用 MATLAB R2024b 的原生 CCSDS 编码例程每档生成 3 个非零码字，27 字均通过发送域和母码校验。其中一个标准 2048 位码字的第 17 个软判决故意反号，母码软译码恢复了原码字。[CCSDS 标准编码原理](https://ccsds.org/wp-content/uploads/gravity_forms/5-448e85c647331d9cbaf66c096458bdd5/2026/06/131x0b6ec1.pdf#page=64) · [MathWorks CCSDS 遥测编码](https://www.mathworks.com/help/satcom/ref/ccsdstmwaveformgenerator-system-object.html)
+- **派生码和数据库。** 对新增的七种码长各抽一个同时缩短和删余的候选，使用参考编码器产生的非零字复核两个域及位序，逐组翻转一个信息位和一个奇偶位均被检出。索引测试则穷尽检查了枚举范围。从当前 SQLite 及原始实测 JSON 分别重建，数据库字节一致，大小为 **4,898,816 字节（4.67 MiB）**，完整性和外键检查均通过。批量派生项的录波适用性、误帧率和译码复杂度各自待验。
